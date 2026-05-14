@@ -45,6 +45,7 @@ add that package to the Vector/LSPosed scope.
 ```bash
 ./preflight.sh
 ./build_debug.sh
+./build_debug.sh :app:assembleRelease
 ```
 
 The build requires JDK 17 and Android SDK. If they are not auto-detected, set
@@ -59,6 +60,10 @@ $env:ANDROID_HOME = 'C:\Users\lcc\AppData\Local\Android\Sdk'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 .\gradlew.bat "-Dorg.gradle.java.home=$env:JDK_HOME" ':app:assembleDebug'
 ```
+
+The release build is signed with Gradle's debug signing config. This keeps the
+experimental APK installable without storing a private release keystore in the
+repository.
 
 ## Install And Scope
 
