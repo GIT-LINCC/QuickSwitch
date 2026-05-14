@@ -144,11 +144,10 @@ get_logs() {
 }
 
 setvars() {
-  if [ -n "$KSU" ] || [ -n "$APATCH" ]; then
-    STEPDIRPREFIX=$MODDIR
-  else
-    STEPDIRPREFIX=$MODDIR/system
-  fi
+  # Keep partition overlays under system/. KernelSU/APatch only mount the
+  # module's system tree reliably; a real $MODDIR/product directory is not
+  # scanned as /product on every setup.
+  STEPDIRPREFIX=$MODDIR/system
   SUFFIX="/overlay/QuickSwitchOverlay"
   if [ "$API" -ge 29 ]; then
     STEPDIR=$STEPDIRPREFIX/product$SUFFIX
@@ -225,13 +224,11 @@ reset_provider() {
     rm -rf $STEPDIR/QuickSwitchOverlay.apk
   fi
   rm -rf $MODDIR/system
-  if [ "$KSU" ] || [ "$APATCH" ]; then
-    [ -d $MODDIR/product ] && rm -rf $MODDIR/product
-    [ -d $MODDIR/vendor ] && rm -rf $MODDIR/vendor
-  fi
+  rm -rf $MODDIR/product $MODDIR/vendor $MODDIR/system_ext
   rm -rf /data/resource-cache/overlays.list
   find /data/resource-cache/ -name "*QuickstepSwitcherOverlay*" -exec rm -rf {} \;
   find /data/resource-cache/ -name "*QuickSwitchOverlay*" -exec rm -rf {} \;
+  find /data/system/package_cache/ -name "*QuickSwitchOverlay*" -exec rm -rf {} \; 2>/dev/null
 }
 
 unmount_rw_stepdir() {
@@ -247,8 +244,15 @@ switch_providers() {
 
   echo "\nThe overlay will be copied to $STEPDIR..."
 
-  if [ "$KSU" ] || [ "$APATCH" ]; then
-    APKPATH=$(pm path $1 | sed "s|package:||")
+  if [ ! "$1" == "com.android.systemui" ]; then
+    if [ "$KSU" ] || [ "$APATCH" ]; then
+      APKPATHS=$(pm path "$1" | sed "s|package:||")
+      APKPATH=$(echo "$APKPATHS" | head -n 1)
+    else
+      APKPATHS=$APKPATH
+    fi
+    BASEAPKPATH=$(echo "$APKPATHS" | head -n 1)
+    [ -z "$BASEAPKPATH" ] && abortexit "Unable to find launcher APK for $1."
   fi
 
   # Create needed dirs
@@ -258,7 +262,8 @@ switch_providers() {
   done
 
   if [ ! "$1" == "com.android.systemui" ]; then
-    mkdir -p $SYSTEMIZE_TARGET/QuickSwitch-${1}-${RAND}
+    LAUNCHER_SYSTEM_DIR=$SYSTEMIZE_TARGET/QuickSwitch-${1}-${RAND}
+    mkdir -p "$LAUNCHER_SYSTEM_DIR"
     mkdir -p $MODDIR/system/etc/permissions
     mkdir -p $MODDIR/system/etc/sysconfig
     if [ ! -z "$DATAAPKPATH" ]; then
@@ -269,10 +274,16 @@ switch_providers() {
       mkdir -p ${MODDIR}${REPLACEPATH}/
       touch ${MODDIR}${REPLACEPATH}/.replace
     fi
-    cp -rf $APKPATH \
-      $SYSTEMIZE_TARGET/QuickSwitch-"${1}"-"${RAND}"/QuickSwitch-"${1}"-"${RAND}".apk
+    while IFS= read -r apk; do
+      [ -z "$apk" ] && continue
+      apk_name=${apk##*/}
+      cp -rf "$apk" "$LAUNCHER_SYSTEM_DIR/$apk_name" ||
+        abortexit "Failed to copy launcher APK: $apk"
+    done <<EOF
+$APKPATHS
+EOF
 
-    perms=$(aapt2 d permissions $APKPATH | grep "uses-permission:" |
+    perms=$(aapt2 d permissions "$BASEAPKPATH" | grep "uses-permission:" |
       sed -r "s|.*='(.*)'|\1|")
     permissions=$(echo "$perms" |
       sed -re "s|  ||g; s|^|        <permission name=\"|; s|$|\"/>|")

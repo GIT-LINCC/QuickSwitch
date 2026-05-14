@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">QS Recents Compat</string>
+    <string name="module_description">QuickSwitch recents compatibility hooks for Lawnchair on NX789J Android 15</string>
+</resources>

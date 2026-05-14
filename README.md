@@ -34,12 +34,28 @@ QuickSwitch is a Magisk/KernelSU/Apatch module which systemlessly allows support
 ## KSU/APatch:
 
 1. Install the latest QuickSwitch zip from the [Telegram channel](https://t.me/QuickstepSwitcherReleases) or [GitHub releases](https://github.com/skittles9823/QuickSwitch/releases).
-2. Open a terminal app and `su`
+2. Open a terminal app and `su`. The companion app still uses the Magisk root flow, so a Magisk root access warning is expected on KSU/APatch.
 3. run `/data/adb/modules/quickswitch/quickswitch --ch=launcher.package.name`
 4. Reboot.
 5. Verify your new recents provider is correct.
 6. Set the new recents provider as the default launcher.
 7. Profit.
+
+## Experimental NX789J Android 15 Lawnchair Compat:
+
+This fork also contains an experimental LSPosed/Vector module under
+[`qs-recents-compat/`](qs-recents-compat/) for devices where the normal
+QuickSwitch overlay path does not work reliably.
+
+The compat module has been tested on Nubia/RedMagic `NX789J`, Android 15,
+KernelSU, and Lawnchair 15 Beta 3 with package name `app.lawnchair.play`.
+It is fixed to that Lawnchair package in the current build and is not a generic
+all-Lawnchair matcher.
+
+Use this route separately from the normal QuickSwitch module path. It does not
+require Magic Mount-rs, and on devices where the normal QuickSwitch or Magic
+Mount-rs modules cause boot hangs, keep those modules disabled while testing the
+LSPosed/Vector compat module.
 
 ## Debugging:
 
